@@ -8,7 +8,7 @@ const LETTER = { "♠": "S", "♥": "H", "♦": "D", "♣": "C" };
 
 // Reuse immutable metadata; return fresh card objects to every caller.
 const DECK = SUITS.flatMap(suit => RANKS.map(rank => Object.freeze({
-  suit, rank, id: `${rank}${suit}`, image: `/cards/${rank}${LETTER[suit]}.svg`,
+  suit, rank, id: `${rank}${suit}`, image: `/cards/${rank}${LETTER[suit]}.webp`,
 })));
 
 export function createDeck() {
@@ -16,7 +16,7 @@ export function createDeck() {
 }
 
 export default function createGame() {
-  const deck = createDeck();
+  const deck = DECK.slice();
   for (let i = deck.length - 1; i > 0; i--) {
     const j = Math.floor(Math.random() * (i + 1));
     [deck[i], deck[j]] = [deck[j], deck[i]];
@@ -25,5 +25,5 @@ export default function createGame() {
   const tableau = Array.from({ length: 7 }, (_, column) =>
     Array.from({ length: column + 1 }, (_, row) => ({ ...deck[cursor++], faceUp: row === column }))
   );
-  return { stock: deck.slice(cursor), stockIndex: 0, tableau, foundations: [[], [], [], []] };
+  return { stock: deck.slice(cursor).map(card => ({ ...card })), stockIndex: 0, tableau, foundations: [[], [], [], []] };
 }

@@ -492,7 +492,7 @@ describe("pointer dragging", () => {
     expect(store.getState().draggingIds).toEqual([]);
   });
 
-  test.each(["pointercancel", "blur"])("%s cancels without moving cards", type => {
+  test.each(["pointercancel", "blur", "resize", "scroll"])("%s cancels without moving cards", type => {
     start();
     const before = board();
     pointer(type);
@@ -544,4 +544,22 @@ describe("pointer dragging", () => {
     expect(destination.classList.contains("dropzone-hover")).toBe(false);
     expect(destination.style.outline).toBe("1px solid red");
   });
+});
+
+test('identical dragging IDs do not notify subscribers and input is copied', () => {
+  const notify = jest.fn();
+  const unsubscribe = store.subscribe(notify);
+  try {
+    const ids = ['K♠'];
+    store.getState().setDraggingIds(ids);
+    ids.push('Q♥');
+    expect(store.getState().draggingIds).toEqual(['K♠']);
+    store.getState().setDraggingIds(['K♠']);
+    expect(notify).toHaveBeenCalledTimes(1);
+    store.getState().clearDraggingIds();
+    store.getState().clearDraggingIds();
+    expect(notify).toHaveBeenCalledTimes(2);
+  } finally {
+    unsubscribe();
+  }
 });

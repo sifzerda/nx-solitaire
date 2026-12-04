@@ -8,6 +8,8 @@ let container = null;
 let images = [];
 let frame = null;
 let hovered = null;
+let lastTarget = null;
+let lastValid = false;
 let unsubscribe = null;
 let pointerX = 0;
 let pointerY = 0;
@@ -26,21 +28,28 @@ function clearHighlight() {
 function getDropTarget(x, y) {
   const element = document.elementFromPoint(x, y)?.closest("[data-dropzone]");
   if (!element) return null;
-  const to = {
+  return { element, to: readDestination(element) };
+}
+
+function readDestination(element) {
+  return {
     type: element.dataset.dropzone,
     column: element.dataset.column === undefined ? undefined : Number(element.dataset.column),
     foundation: element.dataset.foundation === undefined ? undefined : Number(element.dataset.foundation),
   };
-  return { element, to };
 }
 
 function updatePosition() {
   frame = null;
   if (!drag || !container) return;
   container.style.transform = `translate3d(${pointerX - drag.offsetX}px, ${pointerY - drag.offsetY}px, 0)`;
-  const target = getDropTarget(pointerX, pointerY);
-  const valid = target && useGameStore.getState().canMoveCards({ cards: drag.cards, from: drag.source, to: target.to });
-  const element = valid ? target.element : null;
+  const candidate = document.elementFromPoint(pointerX, pointerY)?.closest("[data-dropzone]") ?? null;
+  // Board changes cancel the drag, so validity is stable within a target.
+  if (candidate !== lastTarget) {
+    lastTarget = candidate;
+    lastValid = !!candidate && useGameStore.getState().canMoveCards({ cards: drag.cards, from: drag.source, to: readDestination(candidate) });
+  }
+  const element = lastValid ? candidate : null;
   if (element === hovered) return;
   clearHighlight();
   if (element) {
@@ -56,6 +65,7 @@ function updatePosition() {
 function onMove(event) {
   if (!drag || event.pointerId !== drag.pointerId) return;
   if (event.cancelable) event.preventDefault();
+  if (pointerX === event.clientX && pointerY === event.clientY) return;
   pointerX = event.clientX;
   pointerY = event.clientY;
   if (frame === null) frame = requestAnimationFrame(updatePosition);
@@ -70,8 +80,12 @@ export function cancelPointerDrag() {
   window.removeEventListener("pointerup", onUp);
   window.removeEventListener("pointercancel", onCancel);
   window.removeEventListener("blur", cancelPointerDrag);
+  window.removeEventListener("resize", cancelPointerDrag);
+  window.removeEventListener("scroll", cancelPointerDrag, true);
   document.removeEventListener("visibilitychange", onVisibility);
   drag = null;
+  lastTarget = null;
+  lastValid = false;
   clearHighlight();
   if (container) container.style.display = "none";
   useGameStore.getState().clearDraggingIds();
@@ -101,14 +115,12 @@ export function disposePointerDrag() {
 
 function startDrag(event, payload) {
   if (event.isPrimary === false || (event.button !== undefined && event.button !== 0)) return;
-  if (!useGameStore.getState().canDragCards(payload)) return;
+  if (drag || !useGameStore.getState().canDragCards(payload)) return;
   event.preventDefault();
-  cancelPointerDrag();
 
   const element = event.currentTarget;
   const rect = element.getBoundingClientRect();
   const styles = getComputedStyle(element);
-  const overlap = styles.getPropertyValue("--card-overlap").trim() || "0px";
   if (!container) {
     container = document.createElement("div");
     Object.assign(container.style, {
@@ -121,7 +133,7 @@ function startDrag(event, payload) {
   container.style.width = `${rect.width}px`;
   // Copy inherited sizing variables for calc()/var() based overlap values.
   for (const name of ["--card-width", "--card-height", "--card-overlap"]) {
-    container.style.setProperty(name, styles.getPropertyValue(name));
+    container.style.setProperty(name, name === "--card-width" ? `${rect.width}px` : name === "--card-height" ? `${rect.height}px` : styles.getPropertyValue(name));
   }
   while (images.length < payload.cards.length) {
     const image = document.createElement("img");
@@ -137,7 +149,7 @@ function startDrag(event, payload) {
     if (!card) return;
     image.style.width = `${rect.width}px`;
     image.style.height = `${rect.height}px`;
-    image.style.marginTop = index ? overlap : "0";
+    image.style.marginTop = index ? `${rect.height * -0.79}px` : "0";
     if (SOURCES.get(image) !== card.image) {
       image.src = card.image;
       SOURCES.set(image, card.image);
@@ -159,6 +171,8 @@ function startDrag(event, payload) {
   window.addEventListener("pointerup", onUp);
   window.addEventListener("pointercancel", onCancel);
   window.addEventListener("blur", cancelPointerDrag);
+  window.addEventListener("resize", cancelPointerDrag);
+  window.addEventListener("scroll", cancelPointerDrag, true);
   document.addEventListener("visibilitychange", onVisibility);
 }
 

@@ -22,9 +22,8 @@ const RANK = {
   K: 13
 };
 
-const EMPTY_IDS = [];
-
-let hintTimer;
+const EMPTY_IDS = Object.freeze([]);
+const EMPTY_HISTORY = Object.freeze([]);
 
 // All board edits below are immutable, so history can safely share these arrays.
 const snapshot = ({
@@ -52,10 +51,13 @@ const emptyBoard = () => ({
   }, () => [])
 });
 
+function follows(card, top) {
+  return !!card && !!RANK[card.rank] && top.faceUp === true && RED.has(card.suit) !== RED.has(top.suit) && RANK[card.rank] === RANK[top.rank] - 1;
+}
+
 function tableauAllows(card, pile) {
   if (!card || !pile || !RANK[card.rank]) return false;
-  const top = pile[pile.length - 1];
-  return !top ? card.rank === "K" : top.faceUp === true && RED.has(card.suit) !== RED.has(top.suit) && RANK[card.rank] === RANK[top.rank] - 1;
+  return pile.length ? follows(card, pile[pile.length - 1]) : card.rank === "K";
 }
 
 function foundationAllows(card, pile, index) {
@@ -69,7 +71,7 @@ function resolveSource(state, cards, from) {
   if (!Array.isArray(cards) || !cards.length || !from) return null;
   if (from.type === "waste") {
     const card = state.stock[state.stockIndex];
-    return cards.length === 1 && card && cards[0]?.id === card.id ? [card] : null;
+    return cards.length === 1 && card && cards[0]?.id === card.id ? card : null;
   }
   if (from.type !== "tableau" || !isIndex(from.column, 7)) return null;
   const pile = state.tableau[from.column];
@@ -78,9 +80,9 @@ function resolveSource(state, cards, from) {
   for (let i = 0; i < cards.length; i++) {
     const card = pile[start + i];
     if (!card.faceUp || card.id !== cards[i]?.id) return null;
-    if (i && !tableauAllows(card, [pile[start + i - 1]])) return null;
+    if (i && !follows(card, pile[start + i - 1])) return null;
   }
-  return pile.slice(start);
+  return pile[start];
 }
 
 function resolveMove(state, payload) {
@@ -89,30 +91,32 @@ function resolveMove(state, payload) {
     from,
     to
   } = payload;
-  const cards = resolveSource(state, payload.cards, from);
-  if (!cards) return null;
+  const card = resolveSource(state, payload.cards, from);
+  if (!card) return null;
   if (to.type === "tableau") {
     if (!isIndex(to.column, 7) || from.type === "tableau" && from.column === to.column) return null;
-    if (!tableauAllows(cards[0], state.tableau[to.column])) return null;
+    if (!tableauAllows(card, state.tableau[to.column])) return null;
   } else if (to.type === "foundation") {
-    if (!isIndex(to.foundation, 4) || cards.length !== 1 || !foundationAllows(cards[0], state.foundations[to.foundation], to.foundation)) return null;
+    if (!isIndex(to.foundation, 4) || payload.cards.length !== 1 || !foundationAllows(card, state.foundations[to.foundation], to.foundation)) return null;
   } else return null;
-  return cards;
-}
-
-function clearHintTimer() {
-  clearTimeout(hintTimer);
-  hintTimer = undefined;
+  return card;
 }
 
 const useGameStore = create((set, get) => {
+  let hintTimer;
+
+  function clearHintTimer() {
+    if (hintTimer === undefined) return;
+    clearTimeout(hintTimer);
+    hintTimer = undefined;
+  }
   // One notification per successful board action, including its undo entry.
   function commit(state, patch) {
     clearHintTimer();
     set({
       ...patch,
       history: [...state.history, snapshot(state)],
-      future: [],
+      future: EMPTY_HISTORY,
       hint: null,
       draggingIds: EMPTY_IDS
     });
@@ -120,8 +124,8 @@ const useGameStore = create((set, get) => {
   return {
     ...emptyBoard(),
     draggingIds: EMPTY_IDS,
-    history: [],
-    future: [],
+    history: EMPTY_HISTORY,
+    future: EMPTY_HISTORY,
     hint: null,
     initializeGame: game => {
       clearHintTimer();
@@ -133,8 +137,8 @@ const useGameStore = create((set, get) => {
         stockIndex: game.stock.length - 1,
         tableau: game.tableau.map(clonePile),
         foundations: game.foundations.map(clonePile),
-        history: [],
-        future: [],
+        history: EMPTY_HISTORY,
+        future: EMPTY_HISTORY,
         hint: null,
         draggingIds: EMPTY_IDS
       });
@@ -212,31 +216,35 @@ const useGameStore = create((set, get) => {
 
     moveCards: payload => {
       const state = get();
-      const cards = resolveMove(state, payload);
-      if (!cards) return false;
+      const card = resolveMove(state, payload);
+      if (!card) return false;
       const {
         from,
         to
       } = payload;
+      const count = payload.cards.length;
       const patch = {};
       if (from.type === "tableau") {
         patch.tableau = [...state.tableau];
-        patch.tableau[from.column] = state.tableau[from.column].slice(0, -cards.length);
+        patch.tableau[from.column] = state.tableau[from.column].slice(0, -count);
       } else {
-        patch.stock = state.stock.filter((_, index) => index !== state.stockIndex);
+        patch.stock = state.stock.slice();
+        patch.stock.splice(state.stockIndex, 1);
         patch.stockIndex = Math.min(state.stockIndex, patch.stock.length - 1);
       }
       if (to.type === "tableau") {
         const tableau = patch.tableau ?? [...state.tableau];
-        tableau[to.column] = [...state.tableau[to.column], ...cards.map(card => card.faceUp ? card : {
-          ...card,
-          faceUp: true
-        })];
+        const destination = state.tableau[to.column].slice();
+        if (from.type === "tableau") {
+          const source = state.tableau[from.column];
+          for (let i = source.length - count; i < source.length; i++) destination.push(source[i]);
+        } else destination.push(card.faceUp ? card : { ...card, faceUp: true });
+        tableau[to.column] = destination;
         patch.tableau = tableau;
       } else {
         patch.foundations = [...state.foundations];
         patch.foundations[to.foundation] = [...state.foundations[to.foundation], {
-          ...cards[0],
+          ...card,
           faceUp: true
         }];
       }
@@ -282,24 +290,15 @@ const useGameStore = create((set, get) => {
       }
       for (let column = 0; column < 7; column++) {
         const pile = state.tableau[column];
-        for (let i = 0; i < pile.length; i++) {
+        // Find the maximal legal face-up suffix once, then retain the original
+        // earliest-card / earliest-destination search order.
+        let start = pile.length - 1;
+        if (start < 0 || !pile[start].faceUp) continue;
+        while (start > 0 && pile[start - 1].faceUp && follows(pile[start], pile[start - 1])) start--;
+        for (let i = start; i < pile.length; i++) {
           const card = pile[i];
-          if (!card.faceUp) continue;
-          const cards = pile.slice(i);
           for (let target = 0; target < 7; target++) {
-            const from = {
-              type: "tableau",
-              column
-            };
-            const to = {
-              type: "tableau",
-              column: target
-            };
-            if (resolveMove(state, {
-              cards,
-              from,
-              to
-            })) return hint(card, from, to);
+            if (target !== column && tableauAllows(card, state.tableau[target])) return hint(card, { type: "tableau", column }, { type: "tableau", column: target });
           }
         }
       }
@@ -319,9 +318,7 @@ const useGameStore = create((set, get) => {
     showHint: () => {
       clearHintTimer();
       const hint = get().findHint();
-      set({
-        hint
-      });
+      if (get().hint !== hint) set({ hint });
       if (hint) hintTimer = setTimeout(() => {
         if (get().hint === hint) set({
           hint: null
@@ -332,9 +329,7 @@ const useGameStore = create((set, get) => {
 
     setHint: hint => {
       clearHintTimer();
-      set({
-        hint
-      });
+      if (get().hint !== hint) set({ hint });
     },
 
     clearHint: () => {
@@ -344,9 +339,11 @@ const useGameStore = create((set, get) => {
       });
     },
 
-    setDraggingIds: ids => set({
-      draggingIds: ids.length ? ids : EMPTY_IDS
-    }),
+    setDraggingIds: ids => {
+      const current = get().draggingIds;
+      if (current.length === ids.length && current.every((id, i) => id === ids[i])) return;
+      set({ draggingIds: ids.length ? ids.slice() : EMPTY_IDS });
+    },
     clearDraggingIds: () => {
       if (get().draggingIds.length) set({
         draggingIds: EMPTY_IDS
@@ -359,7 +356,7 @@ const useGameStore = create((set, get) => {
       clearHintTimer();
       set({
         ...state.history[state.history.length - 1],
-        history: state.history.slice(0, -1),
+        history: state.history.length === 1 ? EMPTY_HISTORY : state.history.slice(0, -1),
         future: [snapshot(state), ...state.future],
         hint: null,
         draggingIds: EMPTY_IDS
@@ -373,7 +370,7 @@ const useGameStore = create((set, get) => {
       set({
         ...state.future[0],
         history: [...state.history, snapshot(state)],
-        future: state.future.slice(1),
+        future: state.future.length === 1 ? EMPTY_HISTORY : state.future.slice(1),
         hint: null,
         draggingIds: EMPTY_IDS
       });

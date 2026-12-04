@@ -27,39 +27,70 @@ body {
 
 /* ===================== custom ===================== */
 
-:root {
-  --card-width: 50px;
-  --card-height: 72px;
-  --card-overlap: -60px;
+/* One sizing context for every pile and its drag preview. */
+.solitaire-board {
+  width: 100%;
+  max-width: 768px;
+  container-type: inline-size;
 }
 
-@media (min-width: 640px) {
-  :root {
-    --card-width: 72px;
-    --card-height: 104px;
-    --card-overlap: -82px;
-  }
+.solitaire-grid {
+  --pile-gap: clamp(2px, 1.2cqw, 16px);
+  --card-width: calc((100cqw - 6 * var(--pile-gap)) / 7);
+  --card-height: calc(var(--card-width) * 1.42);
+  --card-overlap: calc(var(--card-height) * -0.79);
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  column-gap: var(--pile-gap);
+  row-gap: clamp(16px, 3cqw, 24px);
 }
 
-@media (min-width: 768px) {
-  :root {
-    --card-width: 84px;
-    --card-height: 120px;
-    --card-overlap: -94px;
-  }
+.solitaire-stock {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--pile-gap);
+  align-items: center;
+  min-width: 0;
 }
 
-@media (min-width: 1024px) {
-  :root {
-    --card-width: 96px;
-    --card-height: 136px;
-    --card-overlap: -108px;
-  }
+.solitaire-actions {
+  grid-column: 1 / -1;
+  display: flex;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+@container (min-width: 560px) {
+  .solitaire-actions { grid-column: 4 / -1; }
+}
+
+/* Shared board visuals and interactions. */
+.solitaire-card-back {
+  @apply w-full h-full rounded-xs bg-cover bg-center;
+  background-image: url('/cards/FDC.webp');
+}
+
+.solitaire-button {
+  @apply border border-green-400/70 bg-green-500/10 font-mono cursor-pointer;
+  @apply shadow-[0_4px_5px_rgba(0,0,0,0.45)] hover:bg-blue-500/30;
+  @apply active:bg-green-400/50 active:scale-95 active:translate-y-0.5 active:shadow-none;
+  @apply transition-colors duration-100;
+}
+
+.solitaire-tableau {
+  contain: paint;
+  width: var(--card-width);
+  min-height: calc(var(--card-height) * 1.2);
+}
+
+.solitaire-stock-button {
+  contain: layout paint size;
 }
 
 /* ===================== dropzones ===================== */
 
- .dropzone-hover {
+.dropzone-hover {
   transform: scale(1.04);
   border-color: rgb(251 191 36);
   box-shadow:
