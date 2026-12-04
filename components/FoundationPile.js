@@ -23,7 +23,7 @@ const FoundationPile = memo(function FoundationPile({ index }) {
       {topCard ? (
         <Image src={topCard.image} alt={topCard.id} fill draggable={false} sizes="var(--card-width)" className="object-cover rounded-xs pointer-events-none" />
       ) : (
-        <div className={`text-5xl sm:text-6xl md:text-7xl font-bold ${index === 1 || index === 2 ? "text-red-500" : "text-blue-400"}`}>{SUITS[index]}</div>
+        <div className={`text-[calc(var(--card-width)*0.72)] font-bold ${index === 1 || index === 2 ? "text-red-500" : "text-blue-400"}`}>{SUITS[index]}</div>
       )}
     </div>
   );
