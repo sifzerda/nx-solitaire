@@ -91,6 +91,44 @@ Compress-Archive -Path $files.FullName -DestinationPath "$HOME\Downloads\myNextA
 
 # this will put the zip in your Downloads folder
 # assuming the pathname is correct
+
+## bundle application
+
+$destination = ".\public\Solitaire.exe"
+$backup = Join-Path $env:TEMP "Solitaire-$([guid]::NewGuid()).exe"
+
+if (Test-Path $destination) {
+    Move-Item $destination $backup
+}
+
+try {
+    npm run tauri -- --no-bundle
+
+    if ($LASTEXITCODE -ne 0) {
+        throw "Tauri build failed."
+    }
+
+    Copy-Item ".\src-tauri\target\release\app.exe" $destination -Force
+
+    if (Test-Path $backup) {
+        Remove-Item $backup
+    }
+
+    Write-Host "Solitaire.exe successfully rebuilt." -ForegroundColor Green
+}
+catch {
+    if (Test-Path $backup) {
+        Move-Item $backup $destination -Force
+    }
+
+    throw
+}
+
+## rename and move .exe into public folder for downloads
+Copy-Item ".\src-tauri\target\release\app.exe" ".\public\Solitaire.exe" -Force
+
+## test .exe
+Start-Process ".\public\Solitaire.exe"
 ```
 
 ## Tech

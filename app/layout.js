@@ -37,7 +37,13 @@ export default function RootLayout({ children }) {
           {children}
         </main>
 
-        {!isDesktop && <Footer />}
+        {isDesktop ? (
+  <footer className="shrink-0 bg-zinc-950 text-zinc-400 text-center text-xs font-mono py-1 select-none">
+    Sifzerda 🔹 2026
+  </footer>
+) : (
+  <Footer />
+)}
 
       </body>
     </html>
