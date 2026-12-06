@@ -50,13 +50,54 @@ npm install
 npm run start
 ```
 
+```bash
+# make your folder a zip
+
+$files = Get-ChildItem -Force | Where-Object {
+    $_.Name -notin @(
+        "node_modules",
+        ".git",
+        "dist",
+        "release",
+        "build",
+        "coverage",
+        ".vite",
+        ".env",
+        ".env.local"
+    )
+}
+
+Compress-Archive -Path $files.FullName -DestinationPath "$HOME\Downloads\myReactApp.zip" -Force
+
+# for Next
+
+$files = Get-ChildItem -Force | Where-Object {
+    $_.Name -notin @(
+        "node_modules",
+        ".git",
+        ".next",
+        ".turbo",
+        ".vercel",
+        "dist",
+        "release",
+        "build",
+        "out",
+        "coverage",
+        ".vite"
+    ) -and $_.Name -notlike ".env*"
+}
+
+Compress-Archive -Path $files.FullName -DestinationPath "$HOME\Downloads\myNextApp.zip" -Force
+
+# this will put the zip in your Downloads folder
+# assuming the pathname is correct
+```
+
 ## Tech
 
 - Next.js App Router
 - custom dnd
-- State management:
-  - zustand
-  - immer for store
+- State management: Zustand, Immer
 - useMemo
 - fireworks.js react package [here](https://www.npmjs.com/package/@fireworks-js/react?activeTab=code)
 - Vercel
