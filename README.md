@@ -195,3 +195,25 @@ This project is complete.
 - [x] currently can dnd out anywhere in tableau column, needs fix
 - [x] add rust and tauri
 - [x] optimize winscreen
+
+## Card rendering performance
+
+The game route is statically rendered with three image preload hints (the face atlas, card back and board texture). The first deal is revealed together once those assets have loaded and decoded. All 52 faces share the same atlas, including stock cards, tableau flips, foundations and drag previews; New Game does not reload artwork. If startup artwork fails, Retry reloads only unsuccessful assets.
+
+The original WebP card artwork remains in `public/cards`. The generated high-density artwork uses 288 × 418 face tiles. To regenerate the atlas and its manifest after replacing source artwork, install ImageMagick 7 and run:
+
+```bash
+node scripts/build-card-atlas.mjs
+```
+
+Keep the generated manifest and assets together in commits. The generator uses WebP quality 90 for the runtime copies; original card files are not altered. If deploying new artwork to caches with long lifetimes, update both atlas/back filenames and the CSS back URL together.
+
+Verification:
+
+```bash
+npm ci
+npm test -- --runInBand
+npm run build
+```
+
+For a real Windows/Tauri performance check, rebuild the app with `npm run tauri`. The previously committed `public/Solitaire.exe` is an unchanged distribution download, not a rebuilt executable.

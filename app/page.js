@@ -1,13 +1,4 @@
-// importing the component like this disables SSR which was 
-// causing a hydration error
-
-"use client";
-
-import dynamic from "next/dynamic";
-
-const Solitaire = dynamic(() => import("../components/Solitaire"), {
-  ssr: false,
-});
+import Solitaire from "../components/Solitaire";
 
 export default function Home() {
   return (

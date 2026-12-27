@@ -2,6 +2,7 @@
 "use client";
 
 import useGameStore from "../store/useGameStore";
+import { cardFaceStyle } from "./gameAssets";
 
 let drag = null;
 let container = null;
@@ -136,10 +137,11 @@ function startDrag(event, payload) {
     container.style.setProperty(name, name === "--card-width" ? `${rect.width}px` : name === "--card-height" ? `${rect.height}px` : styles.getPropertyValue(name));
   }
   while (images.length < payload.cards.length) {
-    const image = document.createElement("img");
-    image.draggable = false;
-    image.alt = "";
-    Object.assign(image.style, { borderRadius: "6px", pointerEvents: "none", objectFit: "contain" });
+    const image = document.createElement("div");
+    Object.assign(image.style, { position: "relative", overflow: "hidden", borderRadius: "6px", pointerEvents: "none" });
+    const face = document.createElement("span");
+    face.className = "solitaire-card-face";
+    image.appendChild(face);
     images.push(image);
     container.appendChild(image);
   }
@@ -151,7 +153,7 @@ function startDrag(event, payload) {
     image.style.height = `${rect.height}px`;
     image.style.marginTop = index ? `${rect.height * -0.79}px` : "0";
     if (SOURCES.get(image) !== card.image) {
-      image.src = card.image;
+      Object.assign(image.firstElementChild.style, cardFaceStyle(card.image));
       SOURCES.set(image, card.image);
     }
   });

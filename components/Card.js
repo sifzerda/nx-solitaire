@@ -2,7 +2,7 @@
 
 "use client";
 
-import Image from "next/image";
+import CardFace from "./CardFace";
 import { memo, useCallback } from "react";
 import useGameStore from "../store/useGameStore";
 import usePointerDrag from "./usePointerDrag";
@@ -34,7 +34,7 @@ const Card = memo(function Card({ card, source }) {
 
   return (
     <div onPointerDown={onPointerDown} className={`${CARD_CLASS} relative overflow-hidden ${isHintCard ? "border-4 border-red-500 z-20" : ""}`}>
-      <Image src={card.image} alt={card.id} fill draggable={false} loading="eager" className="object-contain pointer-events-none select-none" />
+      <CardFace card={card} />
     </div>
   );
 

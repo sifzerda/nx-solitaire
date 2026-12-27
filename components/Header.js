@@ -73,25 +73,23 @@ export default function Header() {
                         : "pointer-events-none opacity-0 -translate-y-2"
                     }`}>
                 <div className="flex flex-col gap-2 p-3">
-                    {links.map((item) =>
-                        item.download ? (
-                            <a key={item.label} href={item.href} download onClick={() => setOpen(false)}
-                                className="
-        block border px-4 py-3 text-sm font-mono uppercase tracking-[0.25em] transition
+                    {links.map((item) => item.download ? (
+                        <a key={item.label} href={item.href} download onClick={() => setOpen(false)}
+                            className="block border px-4 py-3 text-sm font-mono uppercase tracking-[0.25em] transition
         border-green-400/40 bg-green-500/10 text-white
         hover:text-green-400 hover:border-green-400">
-                                {item.label}
-                            </a>
-                        ) : (
-                            <Link key={item.label} href={item.href} onClick={() => setOpen(false)}
-                                className={`block border px-4 py-3 text-sm transition
+                            {item.label}
+                        </a>
+                    ) : (
+                        <Link key={item.label} href={item.href} onClick={() => setOpen(false)}
+                            className={`block border px-4 py-3 text-sm transition
         ${pathname === item.href
-                                        ? "border-blue-400/40 text-blue-400 hover:border-blue-400"
-                                        : "border-yellow-500/40 text-white hover:text-yellow-400 hover:border-yellow-400"
-                                    }`}>
-                                {item.label}
-                            </Link>
-                        )
+                                    ? "border-blue-400/40 text-blue-400 hover:border-blue-400"
+                                    : "border-yellow-500/40 text-white hover:text-yellow-400 hover:border-yellow-400"
+                                }`}>
+                            {item.label}
+                        </Link>
+                    )
                     )}
                 </div>
             </div>

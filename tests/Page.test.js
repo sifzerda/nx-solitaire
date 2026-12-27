@@ -6,6 +6,8 @@ import "@testing-library/jest-dom";
 import Solitaire from "../components/Solitaire";
 import useGameStore from "../store/useGameStore";
 
+jest.mock("../components/gameAssets", () => ({ GAME_ASSET_URLS: [], prepareGameAssets: jest.fn(() => Promise.resolve()) }));
+
 jest.mock("../components/TableauColumn", () => () => <div />);
 jest.mock("../components/FoundationPile", () => () => <div />);
 jest.mock("../components/StockArea", () => () => <div />);
@@ -42,8 +44,9 @@ describe("Solitaire game", () => {
     );
   });
 
-  it("renders the game controls", () => {
+  it("renders the game controls", async () => {
     render(<Solitaire />);
+    await screen.findByRole("button", { name: "Undo" });
 
     expect(
       screen.getByRole("button", { name: "Undo" })
@@ -58,8 +61,9 @@ describe("Solitaire game", () => {
     ).toBeInTheDocument();
   });
 
-  it("calls the correct actions when buttons are clicked", () => {
+  it("calls the correct actions when buttons are clicked", async () => {
     render(<Solitaire />);
+    await screen.findByRole("button", { name: "Undo" });
 
     fireEvent.click(screen.getByRole("button", { name: "Undo" }));
     fireEvent.click(screen.getByRole("button", { name: "Hint" }));

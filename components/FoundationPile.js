@@ -2,7 +2,7 @@
 
 "use client";
 
-import Image from "next/image";
+import CardFace from "./CardFace";
 import { memo } from "react";
 import useGameStore from "../store/useGameStore";
 import { CARD_CLASS } from "./cardSizing";
@@ -21,7 +21,7 @@ const FoundationPile = memo(function FoundationPile({ index }) {
     <div data-dropzone="foundation" data-foundation={index}
       className={`${CARD_CLASS} relative rounded-xs border-4 border-double border-green-600 flex items-center justify-center overflow-hidden touch-none ${isHintTarget ? "outline-4 outline-red-500" : ""}`}>
       {topCard ? (
-        <Image src={topCard.image} alt={topCard.id} fill draggable={false} sizes="var(--card-width)" className="object-cover rounded-xs pointer-events-none" />
+        <CardFace card={topCard} cover />
       ) : (
         <div className={`text-[calc(var(--card-width)*0.72)] font-bold ${index === 1 || index === 2 ? "text-red-500" : "text-blue-400"}`}>{SUITS[index]}</div>
       )}
